@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>睿鵬國際 Reepong 鋁框門／鋁櫃門 3D 施工圖模擬器</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --panel: #171c23;
+      --panel-2: #1e252e;
+      --border: #2c3542;
+      --text: #e6edf3;
+      --muted: #8b98a8;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --cad-bg: #0b0e12;
+      --cad-grid: #151b23;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    h1 { font-size: 16px; margin: 0; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); color: #fff; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; font-weight: 600; }
+    button.primary:hover { background: #0369a1; }
+    button.warn { background: rgba(245, 158, 11, 0.15); border-color: var(--accent-2); color: #fbbf24; font-weight: 600; }
+    .layout { display: grid; grid-template-columns: 350px 1fr; flex: 1; min-height: 0; }
+    @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .group {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tab-btn { padding: 7px; font-weight: 600; text-align: center; }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+    select, input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 12px;
+      width: 100%;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+    main { padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; }
+    .kpi .k-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .kpi .k-val { font-size: 14px; font-weight: 700; color: #fff; font-family: Consolas, monospace; }
+    .kpi .k-sub { font-size: 11px; color: var(--accent-2); margin-top: 2px; }
+    .canvas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 1200px) { .canvas-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+    .card-head {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .card-head span.hint { font-size: 11px; color: var(--muted); font-weight: 400; }
+    .svg-wrap {
+      background-color: var(--cad-bg);
+      background-image:
+        linear-gradient(to right, var(--cad-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--cad-grid) 1px, transparent 1px);
+      background-size: 20px 20px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 310px;
+      position: relative;
+    }
+    .svg-wrap.compact { min-height: 220px; }
+    svg { width: 100%; height: auto; max-height: 390px; }
+    .cell-clickable { cursor: pointer; transition: opacity 0.12s; }
+    .cell-clickable:hover { opacity: 0.8; stroke: #38bdf8; stroke-width: 5; }
+    #threeContainer {
+      width: 100%;
+      height: 340px;
+      background: radial-gradient(circle at 50% 30%, #1c2430 0%, #0b0e12 100%);
+      position: relative;
+    }
+    .three-overlay {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(15, 19, 24, 0.72);
+      padding: 3px 8px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .spec-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; font-size: 12px; }
+    .spec-box pre {
+      margin: 6px 0 0;
+      background: var(--cad-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+    .pill-note {
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border-radius: 5px;
+      padding: 6px 8px;
+      line-height: 1.45;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--success);
+      color: #052e16;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: 6px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">REEPONG 3D + CAD</span>
+      <h1>睿鵬國際鋁框門・鋁櫃門 3D 施工圖模擬器</h1>
+    </div>
+    <div class="actions">
+      <button id="animBtn" class="warn" onclick="toggleAnimation()">▶ 播放開門動畫</button>
+      <button onclick="copyAnnotation()">複製材質標註</button>
+      <button onclick="downloadDXF()" class="primary">匯出 AutoCAD (.dxf)</button>
+      <button onclick="downloadSketchUpRuby()" class="primary">匯出 SketchUp (.rb)</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="group">
+        <div class="group-title">1. 門型系統選擇</div>
+        <div class="tabs">
+          <button id="tab-sliding" class="tab-btn active" onclick="setMode('sliding')">K框 推拉/隔間門</button>
+          <button id="tab-cabinet" class="tab-btn" onclick="setMode('cabinet')">P框 鋁櫃/對開門</button>
+        </div>
+        <label>
+          鋁框型號（見光寬 × 框厚）
+          <select id="frameModel" onchange="update()"></select>
+        </label>
+        <div id="slidingControls">
+          <div class="field-row">
+            <label>
+              施工工法
+              <select id="slidingMethod" onchange="update()">
+                <option value="C">工法 C：懸吊式（無下軌）</option>
+                <option value="A">工法 A：落地平貼式</option>
+                <option value="B1">工法 B-1：崁入式</option>
+                <option value="D">工法 D：外掛式</option>
+              </select>
+            </label>
+            <label>
+              門片數量／開向
+              <select id="slidingPanels" onchange="update()">
+                <option value="1">單片推拉</option>
+                <option value="2" selected>雙片連動推拉</option>
+                <option value="3">三片連動推拉</option>
+                <option value="2op">雙開對拉（K1Y）</option>
+              </select>
+            </label>
+          </div>
+          <label style="margin-top:6px;">
+            軌道系統
+            <select id="trackType" onchange="update()">
+              <option value="R300H">R300 / H型緩衝間距軌 (44×60 mm)</option>
+              <option value="R300B">R300 緩衝間距軌 (40×30 mm)</option>
+              <option value="R300">R300 一般懸吊軌 (30×30 mm)</option>
+              <option value="FLAT2">落地平貼雙軌</option>
+              <option value="FLAT3">落地平貼三軌</option>
+            </select>
+          </label>
+        </div>
+        <div id="cabinetControls" style="display:none;">
+          <div class="field-row">
+            <label>
+              鉸鍊覆蓋工法
+              <select id="hingeType" onchange="update()">
+                <option value="full">全蓋（直臂 / 6分）</option>
+                <option value="half">半蓋（中彎 / 3分）</option>
+                <option value="inset">內崁（大彎 / 入柱）</option>
+              </select>
+            </label>
+            <label>
+              門片配置
+              <select id="cabinetPanels" onchange="update()">
+                <option value="1L">單開門（左開）</option>
+                <option value="1R">單開門（右開）</option>
+                <option value="2" selected>雙開對開門</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">2. 洞口與預留尺寸（mm）</div>
+        <div class="field-row">
+          <label>總寬度 W (mm)<input type="number" id="totalW" value="1800" min="300" max="5000" step="10" oninput="update()" /></label>
+          <label>總高度 H (mm)<input type="number" id="totalH" value="2400" min="400" max="3200" step="10" oninput="update()" /></label>
+        </div>
+        <div class="field-row" id="slidingGapRow">
+          <label>離地縫隙 (mm)<input type="number" id="bottomGap" value="10" min="5" max="20" step="1" oninput="update()" /></label>
+          <label>上軌預留裕度 (mm)<input type="number" id="trackMargin" value="15" min="5" max="40" step="5" oninput="update()" /></label>
+        </div>
+        <div class="field-row" id="cabinetGapRow" style="display:none;">
+          <label>櫃體側板厚 (mm)<input type="number" id="carcassThick" value="18" min="15" max="25" step="1" oninput="update()" /></label>
+          <label>預留門縫 Gap (mm)<input type="number" id="doorGap" value="2" min="1.5" max="4" step="0.5" oninput="update()" /></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">3. 框色、分割版型與區隔條</div>
+        <div class="field-row">
+          <label>
+            鋁框顏色
+            <select id="frameColor" onchange="update()">
+              <option value="霧黑色">霧黑色（消光黑）</option>
+              <option value="鐵灰色">鐵灰色</option>
+              <option value="霧白色">霧白色</option>
+              <option value="奶茶色">奶茶色</option>
+              <option value="鋁本色">鋁本色（銀）</option>
+            </select>
+          </label>
+          <label>
+            預設內材
+            <select id="infillType" onchange="update()">
+              <option value="5mm 強化長虹玻璃（直條紋）">5mm 長虹玻璃（直）</option>
+              <option value="5mm 強化長虹玻璃（橫條紋）">5mm 長虹玻璃（橫）</option>
+              <option value="5mm 強化清玻璃">5mm 強化清玻</option>
+              <option value="5mm 強化灰玻璃">5mm 強化灰玻</option>
+              <option value="5mm 強化茶玻璃">5mm 強化茶玻</option>
+              <option value="5mm 銀霧酸蝕玻璃">5mm 銀霧酸蝕玻</option>
+              <option value="5mm 烤漆玻璃">5mm 烤漆玻璃</option>
+              <option value="5+5mm 夾紗膠合玻璃">5+5mm 夾紗膠合玻</option>
+              <option value="18mm 系統木紋板材">18mm 系統板材</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label>
+            分割版型預設
+            <select id="layoutPreset" onchange="onPresetChange()">
+              <option value="grid">均分格（自訂行列）</option>
+              <option value="waist">腰帶分割（中腰 300mm）</option>
+              <option value="lowerSolid">下實上透（下 900mm）</option>
+              <option value="stagger">錯位幾何分割</option>
+            </select>
+          </label>
+          <label>
+            區隔條型號
+            <select id="dividerModel" onchange="update()">
+              <option value="none">無區隔條</option>
+              <option value="H12">H12 (12mm)</option>
+              <option value="H14" selected>H14 (14mm)</option>
+              <option value="H20">H20 (20mm)</option>
+              <option value="H18-5">H18-5 (18mm)</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row" id="gridCountRow">
+          <label>橫向分格數<input type="number" id="gridRows" value="3" min="1" max="8" oninput="clearOverridesAndUpdate()" /></label>
+          <label>直向分格數<input type="number" id="gridCols" value="1" min="1" max="5" oninput="clearOverridesAndUpdate()" /></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <span>4. 單格獨立換材質</span>
+          <button style="padding:2px 7px;font-size:11px;" onclick="clearOverridesAndUpdate()">重設全部</button>
+        </div>
+        <label>
+          筆刷材質（選好後點擊立面圖任一格）
+          <select id="brushMaterial">
+            <option value="5mm 強化清玻璃">5mm 強化清玻</option>
+            <option value="5mm 強化長虹玻璃（直條紋）">5mm 長虹玻璃（直）</option>
+            <option value="5mm 強化灰玻璃">5mm 強化灰玻</option>
+            <option value="5mm 強化茶玻璃">5mm 強化茶玻</option>
+            <option value="5mm 銀霧酸蝕玻璃">5mm 銀霧酸蝕玻</option>
+            <option value="5mm 烤漆玻璃">5mm 烤漆玻璃</option>
+            <option value="18mm 系統木紋板材">18mm 系統木紋板材</option>
+          </select>
+        </label>
+        <div class="pill-note">💡 直接點擊右側「立面圖」中的任何一格玻璃，就能幫那一格單獨換材質（3D 預覽同步更新）。</div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">
+          <span>5. 開門／推拉動態模擬</span>
+          <span id="openPctLabel" style="color:var(--accent-2);font-family:Consolas;">0%</span>
+        </div>
+        <input type="range" id="openSlider" min="0" max="100" value="0" oninput="onSliderInput()" />
+      </div>
+    </aside>
+
+    <main>
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="canvas-grid">
+        <div class="card">
+          <div class="card-head">
+            <span>立面施工圖（Elevation）</span>
+            <span class="hint">點擊單格可獨立換材質</span>
+          </div>
+          <div class="svg-wrap" id="elevWrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>3D 即時預覽（Three.js WebGL）</span>
+            <span class="hint">左鍵旋轉 / 滾輪縮放 / 連動開門動畫</span>
+          </div>
+          <div id="threeContainer">
+            <div class="three-overlay" id="threeStatus">載入 3D 引擎中...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>平面施工圖（Plan）</span>
+            <span class="hint">含框厚、軌道寬／側板、門縫與動態開門位置</span>
+          </div>
+          <div class="svg-wrap compact" id="planWrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>軌道與預留剖面大樣（Section）</span>
+            <span class="hint">上軌預留空間 / 離地與門縫標註</span>
+          </div>
+          <div class="svg-wrap compact" id="secWrap"></div>
+        </div>
+      </div>
+
+      <div class="spec-box">
+        <strong>標準圖面引線標註 &amp; 下料預留摘要</strong>
+        <pre id="specSummary"></pre>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">已複製到剪貼簿</div>
+
+  <script>
+    const FRAMES = {
+      sliding: [
+        { id: "K18", label: "K18（25 × 32 mm）通用推拉", face: 25, depth: 32, handleFace: 25 },
+        { id: "K1L", label: "K1L（32 × 30 mm）平貼連動", face: 32, depth: 30, handleFace: 32 },
+        { id: "K1Y", label: "K1Y（40 × 30 mm）雙開推拉", face: 40, depth: 30, handleFace: 40 },
+        { id: "K22", label: "K22（25 × 40 mm）水平鎖房門", face: 25, depth: 40, handleFace: 25 },
+        { id: "K9N", label: "K9N（55 × 32 mm）重型/勾鎖", face: 55, depth: 32, handleFace: 55 }
+      ],
+      cabinet: [
+        { id: "P15", label: "P15 細鋁框（22×21 / 把手邊37×21）", face: 22, depth: 21, handleFace: 37 },
+        { id: "P1",  label: "P1 經典櫥櫃框（23 × 43 mm）", face: 23, depth: 43, handleFace: 23 },
+        { id: "P11", label: "P11 鉸鍊框（23 × 53 mm）", face: 23, depth: 53, handleFace: 23 }
+      ]
+    };
+
+    const TRACKS = {
+      R300H: { name: "R300/H型緩衝間距軌", w: 44, h: 60 },
+      R300B: { name: "R300緩衝間距軌", w: 40, h: 30 },
+      R300:  { name: "R300一般懸吊軌", w: 30, h: 30 },
+      FLAT2: { name: "落地平貼雙軌", w: 72, h: 15 },
+      FLAT3: { name: "落地平貼三軌", w: 108, h: 15 }
+    };
+
+    const DIVIDERS = { none: 0, H12: 12, H14: 14, H20: 20, "H18-5": 18 };
+    const COLOR_MAP = {
+      "霧黑色": { fill: "#23272e", stroke: "#4b5563", hex: 0x23272e },
+      "鐵灰色": { fill: "#4b5563", stroke: "#9ca3af", hex: 0x4b5563 },
+      "霧白色": { fill: "#e5e7eb", stroke: "#9ca3af", hex: 0xe5e7eb },
+      "奶茶色": { fill: "#c4b099", stroke: "#8f7a64", hex: 0xc4b099 },
+      "鋁本色": { fill: "#9ca3af", stroke: "#d1d5db", hex: 0x9ca3af }
+    };
+
+    let currentMode = "sliding";
+    let cellOverrides = {};
+    let openProgress = 0;
+    let animTimer = null;
+    let animDir = 1;
+
+    function getMatStyle(matName) {
+      if (matName.includes("系統")) return { fill: "#6b4f35", hex: 0x7c5c3e, opacity: 1.0 };
+      if (matName.includes("烤漆")) return { fill: "rgba(226,232,240,0.88)", hex: 0xe2e8f0, opacity: 0.96 };
+      if (matName.includes("灰"))   return { fill: "rgba(100,116,139,0.42)", hex: 0x64748b, opacity: 0.55 };
+      if (matName.includes("茶"))   return { fill: "rgba(146,110,72,0.38)", hex: 0x926e48, opacity: 0.52 };
+      if (matName.includes("銀霧")) return { fill: "rgba(203,213,225,0.58)", hex: 0xcbd5e1, opacity: 0.72 };
+      if (matName.includes("長虹")) return { fill: "rgba(165,216,255,0.32)", hex: 0xa5d8ff, opacity: 0.45 };
+      return { fill: "rgba(125,211,252,0.20)", hex: 0x7dd3fc, opacity: 0.28 };
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      cellOverrides = {};
+      document.getElementById("tab-sliding").classList.toggle("active", mode === "sliding");
+      document.getElementById("tab-cabinet").classList.toggle("active", mode === "cabinet");
+      document.getElementById("slidingControls").style.display = mode === "sliding" ? "block" : "none";
+      document.getElementById("cabinetControls").style.display = mode === "cabinet" ? "block" : "none";
+      document.getElementById("slidingGapRow").style.display = mode === "sliding" ? "grid" : "none";
+      document.getElementById("cabinetGapRow").style.display = mode === "cabinet" ? "grid" : "none";
+      document.getElementById("totalW").value = mode === "cabinet" ? 900 : 1800;
+      document.getElementById("totalH").value = mode === "cabinet" ? 2100 : 2400;
+      populateFrameModels();
+      update();
+    }
+
+    function populateFrameModels() {
+      const sel = document.getElementById("frameModel");
+      sel.innerHTML = "";
+      FRAMES[currentMode].forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = f.label;
+        sel.appendChild(opt);
+      });
+    }
+
+    function onPresetChange() {
+      cellOverrides = {};
+      const p = document.getElementById("layoutPreset").value;
+      document.getElementById("gridCountRow").style.display = p === "grid" ? "grid" : "none";
+      update();
+    }
+
+    function clearOverridesAndUpdate() {
+      cellOverrides = {};
+      update();
+    }
+
+    function onCellClick(key) {
+      const mat = document.getElementById("brushMaterial").value;
+      cellOverrides[key] = mat;
+      update();
+      showToast(`已將此格更換為：${mat}`);
+    }
+
+    function onSliderInput() {
+      openProgress = Number(document.getElementById("openSlider").value) / 100;
+      document.getElementById("openPctLabel").textContent = `${Math.round(openProgress * 100)}%`;
+      update(false);
+    }
+
+    function toggleAnimation() {
+      const btn = document.getElementById("animBtn");
+      if (animTimer) {
+        clearInterval(animTimer);
+        animTimer = null;
+        btn.textContent = "▶ 播放開門動畫";
+        return;
+      }
+      btn.textContent = "⏸ 暫停動畫";
+      animTimer = setInterval(() => {
+        openProgress += animDir * 0.025;
+        if (openProgress >= 1) { openProgress = 1; animDir = -1; }
+        if (openProgress <= 0) { openProgress = 0; animDir = 1; }
+        document.getElementById("openSlider").value = Math.round(openProgress * 100);
+        document.getElementById("openPctLabel").textContent = `${Math.round(openProgress * 100)}%`;
+        update(false);
+      }, 30);
+    }
+
+    function getState() {
+      const frameId = document.getElementById("frameModel").value;
+      const frame = FRAMES[currentMode].find(f => f.id === frameId) || FRAMES[currentMode][0];
+      return {
+        mode: currentMode,
+        frame,
+        totalW: Math.max(300, Number(document.getElementById("totalW").value) || 900),
+        totalH: Math.max(400, Number(document.getElementById("totalH").value) || 2100),
+        slidingPanels: document.getElementById("slidingPanels").value,
+        trackKey: document.getElementById("trackType").value,
+        bottomGap: Number(document.getElementById("bottomGap").value) || 10,
+        trackMargin: Number(document.getElementById("trackMargin").value) || 15,
+        hingeType: document.getElementById("hingeType").value,
+        cabinetPanels: document.getElementById("cabinetPanels").value,
+        carcassThick: Number(document.getElementById("carcassThick").value) || 18,
+        doorGap: Number(document.getElementById("doorGap").value) || 2,
+        frameColor: document.getElementById("frameColor").value,
+        infillType: document.getElementById("infillType").value,
+        layoutPreset: document.getElementById("layoutPreset").value,
+        dividerModel: document.getElementById("dividerModel").value,
+        gridRows: Math.max(1, Number(document.getElementById("gridRows").value) || 1),
+        gridCols: Math.max(1, Number(document.getElementById("gridCols").value) || 1)
+      };
+    }
+
+    function buildCellsForLeaf(leafIdx, iw, ih, divW, s) {
+      const cells = [];
+      const hBars = [];
+      const vBars = [];
+      const matOf = (r, c) => cellOverrides[`${leafIdx}-${r}-${c}`] || s.infillType;
+
+      if (divW === 0) {
+        cells.push({ key: `${leafIdx}-0-0`, x: 0, y: 0, w: iw, h: ih, mat: matOf(0, 0) });
+        return { cells, hBars, vBars };
+      }
+
+      if (s.layoutPreset === "waist" && ih > 500) {
+        const waistH = Math.min(320, Math.round(ih * 0.16));
+        const topH = Math.round((ih - waistH - divW * 2) * 0.48);
+        const botH = ih - waistH - divW * 2 - topH;
+        const y1 = topH;
+        const y2 = topH + divW + waistH;
+        hBars.push({ x: 0, y: y1, w: iw, h: divW }, { x: 0, y: y2, w: iw, h: divW });
+        cells.push(
+          { key: `${leafIdx}-0-0`, x: 0, y: 0, w: iw, h: topH, mat: matOf(0, 0) },
+          { key: `${leafIdx}-1-0`, x: 0, y: y1 + divW, w: iw, h: waistH, mat: cellOverrides[`${leafIdx}-1-0`] || "5mm 烤漆玻璃" },
+          { key: `${leafIdx}-2-0`, x: 0, y: y2 + divW, w: iw, h: botH, mat: matOf(2, 0) }
+        );
+      } else if (s.layoutPreset === "lowerSolid" && ih > 600) {
+        const botH = Math.min(900, Math.round(ih * 0.42));
+        const topH = ih - botH - divW;
+        hBars.push({ x: 0, y: topH, w: iw, h: divW });
+        cells.push(
+          { key: `${leafIdx}-0-0`, x: 0, y: 0, w: iw, h: topH, mat: matOf(0, 0) },
+          { key: `${leafIdx}-1-0`, x: 0, y: topH + divW, w: iw, h: botH, mat: cellOverrides[`${leafIdx}-1-0`] || "18mm 系統木紋板材" }
+        );
+      } else if (s.layoutPreset === "stagger") {
+        const h1 = Math.round((ih - divW * 2) * 0.35);
+        const h2 = Math.round((ih - divW * 2) * 0.35);
+        const h3 = ih - divW * 2 - h1 - h2;
+        const splitX = leafIdx % 2 === 0 ? Math.round(iw * 0.62) : Math.round(iw * 0.38);
+        hBars.push({ x: 0, y: h1, w: iw, h: divW }, { x: 0, y: h1 + divW + h2, w: iw, h: divW });
+        vBars.push({ x: splitX, y: h1 + divW, w: divW, h: h2 });
+        cells.push(
+          { key: `${leafIdx}-0-0`, x: 0, y: 0, w: iw, h: h1, mat: matOf(0, 0) },
+          { key: `${leafIdx}-1-0`, x: 0, y: h1 + divW, w: splitX, h: h2, mat: matOf(1, 0) },
+          { key: `${leafIdx}-1-1`, x: splitX + divW, y: h1 + divW, w: iw - splitX - divW, h: h2, mat: matOf(1, 1) },
+          { key: `${leafIdx}-2-0`, x: 0, y: h1 + divW * 2 + h2, w: iw, h: h3, mat: matOf(2, 0) }
+        );
+      } else {
+        const rows = s.gridRows, cols = s.gridCols;
+        const cellW = (iw - (cols - 1) * divW) / cols;
+        const cellH = (ih - (rows - 1) * divW) / rows;
+        for (let r = 1; r < rows; r++) hBars.push({ x: 0, y: r * cellH + (r - 1) * divW, w: iw, h: divW });
+        for (let c = 1; c < cols; c++) vBars.push({ x: c * cellW + (c - 1) * divW, y: 0, w: divW, h: ih });
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            cells.push({
+              key: `${leafIdx}-${r}-${c}`,
+              x: c * (cellW + divW),
+              y: r * (cellH + divW),
+              w: cellW,
+              h: cellH,
+              mat: matOf(r, c)
+            });
+          }
+        }
+      }
+      return { cells, hBars, vBars };
+    }
+
+    function computeGeometry(s) {
+      const divW = DIVIDERS[s.dividerModel] || 0;
+      if (s.mode === "sliding") {
+        const track = TRACKS[s.trackKey];
+        const count = s.slidingPanels === "2op" ? 2 : Number(s.slidingPanels);
+        const overlap = s.slidingPanels === "2op" ? 0 : (count > 1 ? s.frame.face : 0);
+        const leafW = Math.round((s.totalW + (count - 1) * overlap) / count);
+        const trackReserveH = track.h + s.trackMargin;
+        const leafH = s.totalH - trackReserveH - s.bottomGap;
+        const totalTrackDepth = count > 1 && s.slidingPanels !== "2op"
+          ? Math.max(track.w, count * s.frame.depth + (count - 1) * 10)
+          : Math.max(track.w, s.frame.depth + 12);
+
+        const leaves = [];
+        for (let i = 0; i < count; i++) {
+          const baseX = i * (leafW - overlap);
+          let dx = 0;
+          if (s.slidingPanels === "2op") {
+            dx = (i === 0 ? -1 : 1) * leafW * 0.85 * openProgress;
+          } else if (count > 1) {
+            dx = i * (leafW - overlap) * -1 * openProgress;
+          } else {
+            dx = leafW * 0.9 * openProgress;
+          }
+          const iw = leafW - s.frame.face * 2;
+          const ih = leafH - s.frame.face * 2;
+          leaves.push({
+            idx: i,
+            baseX,
+            animX: baseX + dx,
+            zDepth: i * (s.frame.depth + 10),
+            leftFace: s.frame.face,
+            rightFace: s.frame.face,
+            angle: 0,
+            hingeLeft: true,
+            layout: buildCellsForLeaf(i, iw, ih, divW, s)
+          });
+        }
+        return {
+          mode: "sliding", count, overlap, leafW, leafH, track, trackReserveH, totalTrackDepth,
+          gapBottom: s.bottomGap, gapSide: 0, divW, leaves,
+          hardware: `${track.name}（${track.w}×${track.h}mm）＋ 緩衝滑輪／培林下止`
+        };
+      } else {
+        const count = s.cabinetPanels === "2" ? 2 : 1;
+        const g = s.doorGap;
+        const innerW = s.hingeType === "inset" ? s.totalW - 2 * s.carcassThick : s.totalW;
+        const leafW = Math.round((innerW - (count + 1) * g) / count);
+        const leafH = Math.round(s.totalH - 2 * g);
+        const leaves = [];
+        const insetOffset = s.hingeType === "inset" ? s.carcassThick : 0;
+        for (let i = 0; i < count; i++) {
+          const isLeft = i === 0;
+          const hingeLeft = (count === 2 && isLeft) || s.cabinetPanels === "1L";
+          const leftFace = (s.frame.id === "P15" && !hingeLeft) ? s.frame.handleFace : s.frame.face;
+          const rightFace = (s.frame.id === "P15" && hingeLeft) ? s.frame.handleFace : s.frame.face;
+          const baseX = insetOffset + g + i * (leafW + g);
+          const iw = leafW - leftFace - rightFace;
+          const ih = leafH - s.frame.face * 2;
+          leaves.push({
+            idx: i,
+            baseX,
+            animX: baseX,
+            zDepth: 0,
+            leftFace,
+            rightFace,
+            angle: (hingeLeft ? -1 : 1) * (Math.PI * 0.48) * openProgress,
+            hingeLeft,
+            layout: buildCellsForLeaf(i, iw, ih, divW, s)
+          });
+        }
+        const hingeName = s.frame.id === "P15" ? "細鋁框專用緩衝鉸鍊" : "吋15 (35mm) 緩衝鉸鍊";
+        return {
+          mode: "cabinet", count, overlap: 0, leafW, leafH, track: null, trackReserveH: g,
+          totalTrackDepth: s.frame.depth + s.carcassThick + 2, gapBottom: g, gapSide: g, divW, leaves,
+          hardware: `${hingeName}（${s.hingeType === "inset" ? "內崁入柱" : s.hingeType === "half" ? "半蓋3分" : "全蓋6分"}）`
+        };
+      }
+    }
+
+    function renderKPIs(s, g) {
+      const kpis = [
+        { label: "鋁框型號與尺寸", val: `${s.frame.id} (${s.frame.face}×${s.frame.depth}mm)`, sub: s.frame.id === "P15" ? "把手側加寬至 37mm" : `框色：${s.frameColor}` },
+        { label: "單片門下料尺寸", val: `${g.leafW} × ${g.leafH} mm`, sub: `共 ${g.count} 片${g.overlap ? `（重疊 ${g.overlap}mm）` : ""}` },
+        g.mode === "sliding"
+          ? { label: "軌道與天花預留高", val: `${g.track.w}×${g.track.h} → 留 ${g.trackReserveH}mm`, sub: `含調整裕度 ${s.trackMargin}mm` }
+          : { label: "鉸鍊與門縫預留", val: `Gap ${g.gapSide} mm`, sub: `${s.hingeType === "inset" ? "內崁入柱" : s.hingeType === "half" ? "半蓋3分" : "全蓋6分"} / 側板 ${s.carcassThick}mm` },
+        { label: "離地／底緣預留縫", val: `${g.gapBottom} mm`, sub: g.divW ? `區隔條 ${s.dividerModel} (${g.divW}mm)` : "整片無區隔條" }
+      ];
+      document.getElementById("kpiGrid").innerHTML = kpis.map(k => `
+        <div class="kpi"><div class="k-label">${k.label}</div><div class="k-val">${k.val}</div><div class="k-sub">${k.sub}</div></div>
+      `).join("");
+    }
+
+    function renderElevationSVG(s, g) {
+      const pad = 95;
+      const vw = s.totalW + pad * 2;
+      const vh = s.totalH + pad * 2;
+      const c = COLOR_MAP[s.frameColor];
+      let svg = `<svg viewBox="0 0 ${vw} ${vh}">`;
+      svg += `<rect x="${pad}" y="${pad}" width="${s.totalW}" height="${s.totalH}" fill="none" stroke="#475569" stroke-width="3" stroke-dasharray="14 8"/>`;
+
+      if (g.mode === "sliding") {
+        svg += `<rect x="${pad}" y="${pad}" width="${s.totalW}" height="${g.trackReserveH}" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2" stroke-dasharray="10 6"/>`;
+        svg += `<text x="${pad + 18}" y="${pad + g.trackReserveH * 0.6}" fill="#f59e0b" font-size="32" font-family="Consolas">上軌預留 H=${g.trackReserveH}mm (${g.track.name})</text>`;
+      }
+
+      const startY = pad + g.trackReserveH;
+      g.leaves.forEach(leaf => {
+        const scaleX = g.mode === "cabinet" ? Math.max(0.15, Math.cos(Math.abs(leaf.angle))) : 1;
+        const lx = pad + (g.mode === "sliding" ? leaf.animX : (leaf.hingeLeft ? leaf.baseX : leaf.baseX + g.leafW * (1 - scaleX)));
+        const drawW = g.leafW * scaleX;
+        const ix = lx + leaf.leftFace * scaleX;
+        const iy = startY + s.frame.face;
+        const iw = (g.leafW - leaf.leftFace - leaf.rightFace) * scaleX;
+        const ih = g.leafH - s.frame.face * 2;
+
+        leaf.layout.cells.forEach(cell => {
+          const ms = getMatStyle(cell.mat);
+          const cx = ix + cell.x * scaleX;
+          const cy = iy + cell.y;
+          const cw = cell.w * scaleX;
+          svg += `<rect class="cell-clickable" onclick="onCellClick('${cell.key}')" x="${cx}" y="${cy}" width="${cw}" height="${cell.h}" fill="${ms.fill}" stroke="#94a3b8" stroke-width="1.2"/>`;
+          if (cell.mat.includes("直條紋")) {
+            for (let rx = cx + 24 * scaleX; rx < cx + cw; rx += 24 * scaleX) {
+              svg += `<line x1="${rx}" y1="${cy}" x2="${rx}" y2="${cy + cell.h}" stroke="rgba(255,255,255,0.18)" stroke-width="1.6" pointer-events="none"/>`;
+            }
+          }
+        });
+
+        svg += `<path pointer-events="none" d="M ${lx} ${startY} h ${drawW} v ${g.leafH} h -${drawW} Z M ${ix} ${iy} v ${ih} h ${iw} v -${ih} Z" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2" fill-rule="evenodd"/>`;
+        leaf.layout.hBars.forEach(b => svg += `<rect pointer-events="none" x="${ix + b.x * scaleX}" y="${iy + b.y}" width="${b.w * scaleX}" height="${b.h}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.2"/>`);
+        leaf.layout.vBars.forEach(b => svg += `<rect pointer-events="none" x="${ix + b.x * scaleX}" y="${iy + b.y}" width="${b.w * scaleX}" height="${b.h}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.2"/>`);
+      });
+
+      svg += dimLineH(pad, pad + s.totalW, pad - 36, `總寬 W = ${s.totalW} mm`);
+      svg += dimLineV(pad - 38, pad, pad + s.totalH, `總高 H = ${s.totalH} mm`);
+      svg += dimLineH(pad, pad + g.leafW, pad + s.totalH + 42, `單片寬 ${g.leafW} mm`);
+      svg += `</svg>`;
+      document.getElementById("elevWrap").innerHTML = svg;
+    }
+
+    function renderPlanSVG(s, g) {
+      const pad = 70;
+      const depthSpan = g.mode === "cabinet" ? Math.max(260, g.leafW * 0.95) : Math.max(140, g.totalTrackDepth + 40);
+      const vw = s.totalW + pad * 2;
+      const vh = depthSpan + pad * 2;
+      const c = COLOR_MAP[s.frameColor];
+      let svg = `<svg viewBox="0 0 ${vw} ${vh}">`;
+
+      const wallW = g.mode === "cabinet" ? s.carcassThick : 60;
+      svg += `<rect x="${pad - wallW}" y="${pad}" width="${wallW}" height="120" fill="#334155" stroke="#64748b" stroke-width="2"/>`;
+      svg += `<rect x="${pad + s.totalW}" y="${pad}" width="${wallW}" height="120" fill="#334155" stroke="#64748b" stroke-width="2"/>`;
+
+      if (g.mode === "sliding") {
+        const ty = pad + 40;
+        svg += `<rect x="${pad}" y="${ty}" width="${s.totalW}" height="${g.track.w}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="10 6"/>`;
+        g.leaves.forEach(leaf => {
+          const lx = pad + leaf.animX;
+          const ly = pad + 20 + leaf.zDepth;
+          svg += `<rect x="${lx}" y="${ly}" width="${g.leafW}" height="${s.frame.depth}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`;
+          svg += `<rect x="${lx + s.frame.face}" y="${ly + s.frame.depth * 0.4}" width="${g.leafW - s.frame.face * 2}" height="5" fill="#38bdf8"/>`;
+        });
+        svg += dimLineH(pad, pad + s.totalW, pad - 28, `軌道總寬 ${s.totalW}mm / 軌深 ${g.track.w}mm`);
+      } else {
+        const baseY = pad + 80;
+        g.leaves.forEach(leaf => {
+          const hingeX = pad + (leaf.hingeLeft ? leaf.baseX : leaf.baseX + g.leafW);
+          const deg = (leaf.angle * 180) / Math.PI;
+          const drawX = leaf.hingeLeft ? hingeX : hingeX - g.leafW;
+          svg += `<g transform="rotate(${deg} ${hingeX} ${baseY})">`;
+          svg += `<rect x="${drawX}" y="${baseY}" width="${g.leafW}" height="${s.frame.depth}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2"/>`;
+          svg += `<rect x="${drawX + leaf.leftFace}" y="${baseY + s.frame.depth * 0.4}" width="${g.leafW - leaf.leftFace - leaf.rightFace}" height="5" fill="#38bdf8"/>`;
+          svg += `</g>`;
+        });
+        svg += dimLineH(pad, pad + s.totalW, pad - 28, `門縫 Gap=${g.gapSide}mm / 框厚 ${s.frame.depth}mm`);
+      }
+
+      svg += `</svg>`;
+      document.getElementById("planWrap").innerHTML = svg;
+    }
+
+    function renderSectionSVG(s, g) {
+      const vw = 520, vh = 260;
+      const c = COLOR_MAP[s.frameColor];
+      let svg = `<svg viewBox="0 0 ${vw} ${vh}">`;
+      svg += `<rect x="40" y="20" width="440" height="24" fill="#334155" stroke="#64748b"/>`;
+      svg += `<line x1="40" y1="235" x2="480" y2="235" stroke="#94a3b8" stroke-width="3"/>`;
+      svg += `<text x="48" y="36" fill="#e2e8f0" font-size="11">天花板／櫃頂板基準</text>`;
+      svg += `<text x="48" y="250" fill="#94a3b8" font-size="11">F.F.L. 完成地坪 / 櫃底基準</text>`;
+
+      if (g.mode === "sliding") {
+        svg += `<rect x="210" y="44" width="100" height="44" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-dasharray="6 4"/>`;
+        svg += `<rect x="235" y="54" width="50" height="34" fill="#64748b" stroke="#f59e0b" stroke-width="1.5"/>`;
+        svg += `<text x="320" y="64" fill="#f59e0b" font-size="12">軌道 ${g.track.w}×${g.track.h}mm</text>`;
+        svg += `<text x="320" y="80" fill="#cbd5e1" font-size="11">含預留裕度共 ${g.trackReserveH}mm</text>`;
+        svg += `<rect x="244" y="92" width="32" height="128" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>`;
+        svg += `<rect x="257" y="108" width="6" height="96" fill="#38bdf8"/>`;
+        svg += `<text x="320" y="155" fill="#e2e8f0" font-size="12">鋁框門片厚 ${s.frame.depth}mm</text>`;
+        svg += `<text x="320" y="228" fill="#38bdf8" font-size="12">離地縫隙 ${g.gapBottom}mm</text>`;
+      } else {
+        svg += `<text x="300" y="60" fill="#38bdf8" font-size="12">上緣門縫預留 ${g.gapSide}mm</text>`;
+        svg += `<rect x="245" y="52" width="30" height="173" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>`;
+        svg += `<rect x="257" y="68" width="6" height="141" fill="#38bdf8"/>`;
+        svg += `<text x="300" y="140" fill="#e2e8f0" font-size="12">框厚 ${s.frame.depth}mm / 側板 ${s.carcassThick}mm</text>`;
+        svg += `<text x="300" y="228" fill="#38bdf8" font-size="12">下緣門縫預留 ${g.gapBottom}mm</text>`;
+      }
+      svg += `</svg>`;
+      document.getElementById("secWrap").innerHTML = svg;
+    }
+
+    function dimLineH(x1, x2, y, label) {
+      return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${x1}" y1="${y - 12}" x2="${x1}" y2="${y + 12}" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${x2}" y1="${y - 12}" x2="${x2}" y2="${y + 12}" stroke="#38bdf8" stroke-width="2"/>
+        <text x="${(x1 + x2) / 2}" y="${y - 10}" fill="#38bdf8" font-size="30" text-anchor="middle" font-family="Consolas">${label}</text>`;
+    }
+
+    function dimLineV(x, y1, y2, label) {
+      const cy = (y1 + y2) / 2;
+      return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${x - 12}" y1="${y1}" x2="${x + 12}" y2="${y1}" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${x - 12}" y1="${y2}" x2="${x + 12}" y2="${y2}" stroke="#38bdf8" stroke-width="2"/>
+        <text x="${x - 14}" y="${cy}" fill="#38bdf8" font-size="30" text-anchor="middle" transform="rotate(-90 ${x - 14} ${cy})" font-family="Consolas">${label}</text>`;
+    }
+
+    function buildSummaryText(s, g) {
+      const overrideCount = Object.keys(cellOverrides).length;
+      const customNote = overrideCount > 0 ? `（含 ${overrideCount} 格客製跳色／跳材質）` : "";
+      return [
+        `品名規格：睿鵬 ${s.frame.id} 鋁框門（${s.frameColor}，見光 ${s.frame.face}mm × 框厚 ${s.frame.depth}mm${s.frame.id === "P15" ? "，把手側 37mm" : ""}）`,
+        `洞口／門片：總寬 ${s.totalW} × 總高 ${s.totalH} mm ｜ 單片下料 ${g.leafW} × ${g.leafH} mm（共 ${g.count} 片）`,
+        `內材材質：${s.infillType}${customNote}`,
+        `分割與區隔：${s.dividerModel === "none" ? "無區隔條" : `${s.dividerModel} (${g.divW}mm)`} ｜ 版型：${document.getElementById("layoutPreset").selectedOptions[0].text}`,
+        `軌道／五金：${g.hardware}`,
+        `預留尺寸：${g.mode === "sliding" ? `上軌預留高 ${g.trackReserveH}mm（軌高 ${g.track.h}+裕度 ${s.trackMargin}），離地縫 ${g.gapBottom}mm` : `門縫四周預留 ${g.gapSide}mm，櫃體側板 ${s.carcassThick}mm`}`
+      ].join("\n");
+    }
+
+    function update(rebuild3D = true) {
+      const s = getState();
+      const g = computeGeometry(s);
+      renderKPIs(s, g);
+      renderElevationSVG(s, g);
+      renderPlanSVG(s, g);
+      renderSectionSVG(s, g);
+      document.getElementById("specSummary").textContent = buildSummaryText(s, g);
+      if (window.syncThreeScene) window.syncThreeScene(s, g, rebuild3D);
+    }
+
+    function copyAnnotation() {
+      navigator.clipboard.writeText(document.getElementById("specSummary").textContent).then(() => showToast("已複製施工圖材質標註"));
+    }
+
+    function downloadFile(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function downloadDXF() {
+      const s = getState();
+      const g = computeGeometry(s);
+      const lines = ["0", "SECTION", "2", "ENTITIES"];
+      const addRect = (layer, x, y, w, h) => {
+        const pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+        for (let i = 0; i < 4; i++) {
+          const p1 = pts[i], p2 = pts[(i + 1) % 4];
+          lines.push("0", "LINE", "8", layer, "10", p1[0], "20", p1[1], "11", p2[0], "21", p2[1]);
+        }
+      };
+      addRect("A-DOOR-TRACK", 0, 0, s.totalW, s.totalH);
+      if (g.mode === "sliding") addRect("A-DOOR-TRACK", 0, s.totalH - g.trackReserveH, s.totalW, g.trackReserveH);
+      g.leaves.forEach(leaf => {
+        addRect("A-DOOR-FRAME", leaf.baseX, g.gapBottom, g.leafW, g.leafH);
+        addRect("A-DOOR-GLASS", leaf.baseX + leaf.leftFace, g.gapBottom + s.frame.face, g.leafW - leaf.leftFace - leaf.rightFace, g.leafH - s.frame.face * 2);
+        addRect("A-DOOR-FRAME", leaf.baseX, -400 - leaf.zDepth, g.leafW, s.frame.depth);
+      });
+      lines.push("0", "ENDSEC", "0", "EOF");
+      downloadFile(`Reepong_${s.frame.id}_${s.totalW}x${s.totalH}.dxf`, lines.join("\n"));
+      showToast("已匯出 AutoCAD DXF（含標準圖層）");
+    }
+
+    function downloadSketchUpRuby() {
+      const s = getState();
+      const g = computeGeometry(s);
+      const rb = `# 睿鵬 Reepong ${s.frame.id} 鋁框門 SketchUp 自動建模腳本 (單位: mm)
+model = Sketchup.active_model
+model.start_operation("Reepong_${s.frame.id}", true)
+comp_def = model.definitions.add("RP_${s.frame.id}_${s.totalW}x${s.totalH}")
+ce = comp_def.entities
+def add_box(parent, x, y, z, w, d, h, mat_name=nil)
+  grp = parent.add_group
+  face = grp.entities.add_face([x.mm, y.mm, z.mm], [(x+w).mm, y.mm, z.mm], [(x+w).mm, (y+d).mm, z.mm], [x.mm, (y+d).mm, z.mm])
+  face.pushpull(h.mm)
+  grp.material = mat_name if mat_name
+end
+mat_frame = model.materials.add("RP_鋁框_${s.frame.id}_${s.frameColor}")
+mat_glass = model.materials.add("RP_內材_${s.infillType}")
+mat_glass.alpha = 0.45
+${g.leaves.map(leaf => `
+add_box(ce, ${leaf.baseX}, ${leaf.zDepth}, ${g.gapBottom}, ${leaf.leftFace}, ${s.frame.depth}, ${g.leafH}, mat_frame)
+add_box(ce, ${leaf.baseX + g.leafW - leaf.rightFace}, ${leaf.zDepth}, ${g.gapBottom}, ${leaf.rightFace}, ${s.frame.depth}, ${g.leafH}, mat_frame)
+add_box(ce, ${leaf.baseX + leaf.leftFace}, ${leaf.zDepth}, ${g.gapBottom}, ${g.leafW - leaf.leftFace - leaf.rightFace}, ${s.frame.depth}, ${s.frame.face}, mat_frame)
+add_box(ce, ${leaf.baseX + leaf.leftFace}, ${leaf.zDepth}, ${g.gapBottom + g.leafH - s.frame.face}, ${g.leafW - leaf.leftFace - leaf.rightFace}, ${s.frame.depth}, ${s.frame.face}, mat_frame)
+add_box(ce, ${leaf.baseX + leaf.leftFace}, ${leaf.zDepth + s.frame.depth / 2 - 2.5}, ${g.gapBottom + s.frame.face}, ${g.leafW - leaf.leftFace - leaf.rightFace}, 5, ${g.leafH - s.frame.face * 2}, mat_glass)`).join("\n")}
+model.active_entities.add_instance(comp_def, Geom::Transformation.new)
+model.commit_operation`;
+      downloadFile(`Reepong_${s.frame.id}_${s.totalW}x${s.totalH}.rb`, rb);
+      showToast("已匯出 SketchUp Ruby (.rb) 腳本");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+  </script>
+
+  <script type="module">
+    try {
+      const THREE = await import("three");
+      const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+
+      const container = document.getElementById("threeContainer");
+      const statusEl = document.getElementById("threeStatus");
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(1.8, 1.5, 3.6);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.target.set(0, 1.1, 0);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      dirLight.position.set(3, 5, 4);
+      scene.add(dirLight);
+      scene.add(new THREE.GridHelper(6, 24, 0x334155, 0x1e293b));
+
+      const rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+      let leafMeshes = [];
+
+      const box = (w, h, d, mat, x, y, z) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z);
+        return m;
+      };
+
+      window.syncThreeScene = (s, g, rebuild) => {
+        const sc = 0.001; // mm to meters
+        if (rebuild || leafMeshes.length !== g.leaves.length) {
+          rootGroup.clear();
+          leafMeshes = [];
+          const frameMat = new THREE.MeshStandardMaterial({ color: COLOR_MAP[s.frameColor].hex, metalness: 0.45, roughness: 0.45 });
+          const offsetX = -(s.totalW * sc) / 2;
+
+          if (g.mode === "sliding") {
+            const trackMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true });
+            rootGroup.add(box(s.totalW * sc, g.trackReserveH * sc, g.totalTrackDepth * sc, trackMat, 0, (s.totalH - g.trackReserveH / 2) * sc, (g.totalTrackDepth * sc) / 2));
+          }
+
+          g.leaves.forEach(leaf => {
+            const pivot = new THREE.Group();
+            const hingeX = leaf.hingeLeft ? leaf.baseX : leaf.baseX + g.leafW;
+            pivot.position.set(offsetX + hingeX * sc, g.gapBottom * sc, leaf.zDepth * sc);
+
+            const doorGroup = new THREE.Group();
+            doorGroup.position.set((leaf.hingeLeft ? 0 : -g.leafW) * sc, 0, 0);
+
+            const lf = leaf.leftFace * sc, rf = leaf.rightFace * sc, tf = s.frame.face * sc;
+            const lw = g.leafW * sc, lh = g.leafH * sc, ld = s.frame.depth * sc;
+
+            doorGroup.add(box(lf, lh, ld, frameMat, lf / 2, lh / 2, ld / 2));
+            doorGroup.add(box(rf, lh, ld, frameMat, lw - rf / 2, lh / 2, ld / 2));
+            doorGroup.add(box(lw - lf - rf, tf, ld, frameMat, lf + (lw - lf - rf) / 2, lh - tf / 2, ld / 2));
+            doorGroup.add(box(lw - lf - rf, tf, ld, frameMat, lf + (lw - lf - rf) / 2, tf / 2, ld / 2));
+
+            leaf.layout.hBars.forEach(b => doorGroup.add(box(b.w * sc, b.h * sc, ld * 0.7, frameMat, lf + (b.x + b.w / 2) * sc, lh - tf - (b.y + b.h / 2) * sc, ld / 2)));
+            leaf.layout.vBars.forEach(b => doorGroup.add(box(b.w * sc, b.h * sc, ld * 0.7, frameMat, lf + (b.x + b.w / 2) * sc, lh - tf - (b.y + b.h / 2) * sc, ld / 2)));
+
+            leaf.layout.cells.forEach(cell => {
+              const ms = getMatStyle(cell.mat);
+              const gMat = new THREE.MeshPhysicalMaterial({ color: ms.hex, transparent: ms.opacity < 1, opacity: ms.opacity, roughness: 0.15 });
+              doorGroup.add(box(cell.w * sc, cell.h * sc, 0.006, gMat, lf + (cell.x + cell.w / 2) * sc, lh - tf - (cell.y + cell.h / 2) * sc, ld / 2));
+            });
+
+            pivot.add(doorGroup);
+            rootGroup.add(pivot);
+            leafMeshes.push({ pivot, offsetX });
+          });
+        }
+
+        g.leaves.forEach((leaf, idx) => {
+          const item = leafMeshes[idx];
+          if (!item) return;
+          if (g.mode === "sliding") {
+            item.pivot.position.x = item.offsetX + leaf.animX * sc;
+          } else {
+            item.pivot.rotation.y = leaf.angle;
+          }
+        });
+      };
+
+      statusEl.textContent = "3D WebGL 已就緒（拖曳旋轉／滾輪縮放）";
+      window.addEventListener("resize", () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+      (function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      })();
+    } catch (e) {
+      document.getElementById("threeStatus").textContent = "目前為離線環境，無法載入 Three.js CDN（2D CAD 與 DXF/SK 匯出仍可正常使用）";
+    }
+    setMode("sliding");
+  </script>
+</body>
+</html>
