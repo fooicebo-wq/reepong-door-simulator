@@ -502,17 +502,25 @@
           <span class="hint">點選右側框型卡片可即時切換比較剖面與結構</span>
         </div>
         <div class="profile-body">
-          <div class="profile-pane">
+          <div class="profile-pane" onclick="setPasteTarget('profile')" id="pane-profile">
             <div class="profile-pane-title">
               <span id="profTitle">鋁擠型斷面剖面圖</span>
               <span id="profDimTag" style="color:var(--accent-2);font-family:Consolas;"></span>
             </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button style="padding:3px 8px;font-size:11px;" onclick="event.stopPropagation();triggerUpload('profile')">📷 上傳/貼上實際剖面圖 (Ctrl+V)</button>
+              <button id="clearProfileBtn" style="padding:3px 8px;font-size:11px;display:none;" onclick="event.stopPropagation();clearCustomImg('profile')">↺ 回復程式剖面</button>
+            </div>
             <div id="profSvgWrap" style="display:flex;align-items:center;justify-content:center;min-height:190px;"></div>
           </div>
-          <div class="profile-pane">
+          <div class="profile-pane" onclick="setPasteTarget('sample')" id="pane-sample">
             <div class="profile-pane-title">
               <span>45° 樣品框實品外觀預覽</span>
               <span id="sampleColorTag" style="color:var(--muted);"></span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button style="padding:3px 8px;font-size:11px;" onclick="event.stopPropagation();triggerUpload('sample')">📷 上傳/貼上實品照片 (Ctrl+V)</button>
+              <button id="clearSampleBtn" style="padding:3px 8px;font-size:11px;display:none;" onclick="event.stopPropagation();clearCustomImg('sample')">↺ 回復樣品示意</button>
             </div>
             <div id="sampleSvgWrap" style="display:flex;align-items:center;justify-content:center;min-height:150px;"></div>
             <div id="profFeatureNote" style="font-size:11px;color:var(--muted);line-height:1.45;"></div>
@@ -523,6 +531,7 @@
             <div class="profile-chips" id="profileChips"></div>
           </div>
         </div>
+        <input type="file" id="imgUploadInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)" />
       </div>
 
       <div class="spec-box">
@@ -1049,14 +1058,101 @@
 
       // All frame quick-switch chips
       const allFrames = [...FRAMES.sliding.map(x => ({ ...x, m: "sliding" })), ...FRAMES.cabinet.map(x => ({ ...x, m: "cabinet" }))];
-      document.getElementById("profileChips").innerHTML = allFrames.map(item => `
+      document.getElementById("profileChips").innerHTML = allFrames.map(item => {
+        const hasPhoto = customImgs[`${item.id}_profile`] || customImgs[`${item.id}_sample`];
+        return `
         <button class="p-chip ${item.id === f.id ? "active" : ""}" onclick="selectFrameQuick('${item.m}','${item.id}')">
-          <div class="pc-id">${item.id}</div>
+          <div class="pc-id">${item.id} ${hasPhoto ? "📷" : ""}</div>
           <div class="pc-dim">${item.face} × ${item.depth} mm</div>
           <div class="pc-desc">${item.m === "sliding" ? "K框推拉" : "P框櫃門"}｜${item.infill}</div>
-        </button>
-      `).join("");
+        </button>`;
+      }).join("");
+
+      // Override SVG with user-uploaded/pasted real photos if present
+      const profImg = customImgs[`${f.id}_profile`];
+      document.getElementById("clearProfileBtn").style.display = profImg ? "inline-block" : "none";
+      if (profImg) {
+        document.getElementById("profSvgWrap").innerHTML = `<img src="${profImg}" alt="${f.id} 實際剖面圖" style="max-width:100%;max-height:190px;border-radius:4px;object-fit:contain;background:#fff;padding:4px;" />`;
+      }
+      const sampImg = customImgs[`${f.id}_sample`];
+      document.getElementById("clearSampleBtn").style.display = sampImg ? "inline-block" : "none";
+      if (sampImg) {
+        document.getElementById("sampleSvgWrap").innerHTML = `<img src="${sampImg}" alt="${f.id} 實品照片" style="max-width:100%;max-height:160px;border-radius:4px;object-fit:contain;" />`;
+      }
     }
+
+    const STORAGE_KEY = "reepong_custom_imgs_v1";
+    let customImgs = {};
+    try { customImgs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (e) {}
+    let pasteTargetSlot = "profile";
+    let uploadTargetSlot = "profile";
+
+    function setPasteTarget(slot) {
+      pasteTargetSlot = slot;
+      document.getElementById("pane-profile").style.borderColor = slot === "profile" ? "var(--accent)" : "var(--border)";
+      document.getElementById("pane-sample").style.borderColor = slot === "sample" ? "var(--accent)" : "var(--border)";
+    }
+
+    function triggerUpload(slot) {
+      uploadTargetSlot = slot;
+      setPasteTarget(slot);
+      document.getElementById("imgUploadInput").click();
+    }
+
+    function handleFileSelect(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (file) saveImageFileToSlot(file, uploadTargetSlot);
+      ev.target.value = "";
+    }
+
+    function saveImageFileToSlot(file, slot) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          const s = getState();
+          customImgs[`${s.frame.id}_${slot}`] = dataUrl;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(customImgs));
+            update(false);
+            showToast(`已儲存 ${s.frame.id} ${slot === "profile" ? "實際剖面圖" : "實品照片"}`);
+          } catch (err) {
+            showToast("圖片容量超過瀏覽器限制，請先清除部分舊圖");
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCustomImg(slot) {
+      const s = getState();
+      delete customImgs[`${s.frame.id}_${slot}`];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customImgs));
+      update(false);
+      showToast(`已清除 ${s.frame.id} 自訂圖片`);
+    }
+
+    document.addEventListener("paste", (e) => {
+      const items = (e.clipboardData || window.clipboardData)?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            saveImageFileToSlot(file, pasteTargetSlot);
+            e.preventDefault();
+            break;
+          }
+        }
+      }
+    });
 
     function selectFrameQuick(mode, id) {
       if (currentMode !== mode) setMode(mode);
