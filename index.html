@@ -200,6 +200,73 @@
       z-index: 99;
     }
     .toast.show { opacity: 1; }
+    .profile-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .profile-body {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1.2fr;
+      gap: 12px;
+      padding: 12px;
+      background: var(--cad-bg);
+    }
+    @media (max-width: 1150px) { .profile-body { grid-template-columns: 1fr; } }
+    .profile-pane {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .profile-pane-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .profile-chips {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 6px;
+    }
+    .p-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.12s;
+    }
+    .p-chip:hover { border-color: var(--accent); }
+    .p-chip.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .p-chip .pc-id { font-size: 12px; font-weight: 700; color: #fff; }
+    .p-chip .pc-dim { font-size: 11px; color: var(--accent-2); font-family: Consolas, monospace; }
+    .p-chip .pc-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .ext-link {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 5px 10px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: center;
+    }
+    .ext-link:hover { background: rgba(56, 189, 248, 0.25); color: #fff; }
   </style>
   <script type="importmap">
     {
@@ -429,6 +496,35 @@
         </div>
       </div>
 
+      <div class="profile-card">
+        <div class="card-head">
+          <span>鋁框斷面剖面圖 &amp; 45° 樣品框實景對照（Profile &amp; Sample）</span>
+          <span class="hint">點選右側框型卡片可即時切換比較剖面與結構</span>
+        </div>
+        <div class="profile-body">
+          <div class="profile-pane">
+            <div class="profile-pane-title">
+              <span id="profTitle">鋁擠型斷面剖面圖</span>
+              <span id="profDimTag" style="color:var(--accent-2);font-family:Consolas;"></span>
+            </div>
+            <div id="profSvgWrap" style="display:flex;align-items:center;justify-content:center;min-height:190px;"></div>
+          </div>
+          <div class="profile-pane">
+            <div class="profile-pane-title">
+              <span>45° 樣品框實品外觀預覽</span>
+              <span id="sampleColorTag" style="color:var(--muted);"></span>
+            </div>
+            <div id="sampleSvgWrap" style="display:flex;align-items:center;justify-content:center;min-height:150px;"></div>
+            <div id="profFeatureNote" style="font-size:11px;color:var(--muted);line-height:1.45;"></div>
+            <a id="officialLink" class="ext-link" href="https://www.reepongalumi.com/" target="_blank" rel="noopener">前往睿鵬官網看此框型原廠實拍與尺寸圖 ↗</a>
+          </div>
+          <div class="profile-pane">
+            <div class="profile-pane-title"><span>全系列框型快速切換與圖鑑</span></div>
+            <div class="profile-chips" id="profileChips"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="spec-box">
         <strong>標準圖面引線標註 &amp; 下料預留摘要</strong>
         <pre id="specSummary"></pre>
@@ -441,16 +537,16 @@
   <script>
     const FRAMES = {
       sliding: [
-        { id: "K18", label: "K18（25 × 32 mm）通用推拉", face: 25, depth: 32, handleFace: 25 },
-        { id: "K1L", label: "K1L（32 × 30 mm）平貼連動", face: 32, depth: 30, handleFace: 32 },
-        { id: "K1Y", label: "K1Y（40 × 30 mm）雙開推拉", face: 40, depth: 30, handleFace: 40 },
-        { id: "K22", label: "K22（25 × 40 mm）水平鎖房門", face: 25, depth: 40, handleFace: 25 },
-        { id: "K9N", label: "K9N（55 × 32 mm）重型/勾鎖", face: 55, depth: 32, handleFace: 55 }
+        { id: "K18", label: "K18（25 × 32 mm）通用推拉", face: 25, depth: 32, handleFace: 25, infill: "5~18mm", feature: "適用工法 A/B-1/C/D，可搭日式勾鎖、拉把手、天地閂。", url: "https://www.reepongalumi.com/index.php?inter=product&id=55" },
+        { id: "K1L", label: "K1L（32 × 30 mm）平貼連動", face: 32, depth: 30, handleFace: 32, infill: "5~18mm", feature: "附連動勾拉凸緣，供兩片以上門片互相勾拉連動（搭 K1 框）。", url: "https://www.reepongalumi.com/index.php?inter=product&id=57" },
+        { id: "K1Y", label: "K1Y（40 × 30 mm）雙開推拉", face: 40, depth: 30, handleFace: 40, infill: "5~18mm", feature: "雙開推拉母子企口設計，關門可修正門縫，亦可當立柱門框。", url: "https://www.reepongalumi.com/index.php?inter=product&id=58" },
+        { id: "K22", label: "K22（25 × 40 mm）水平鎖房門", face: 25, depth: 40, handleFace: 25, infill: "5~18mm", feature: "加厚 40mm 框體，專為安裝水平鎖房間門設計。", url: "https://www.reepongalumi.com/index.php?inter=product&id=102" },
+        { id: "K9N", label: "K9N（55 × 32 mm）重型/勾鎖", face: 55, depth: 32, handleFace: 55, infill: "5~18mm", feature: "寬面 55mm 隱藏隔間效果，可搭城堡勾鎖、磁吸連動五金。", url: "https://www.reepongalumi.com/index.php?inter=product&id=80" }
       ],
       cabinet: [
-        { id: "P15", label: "P15 細鋁框（22×21 / 把手邊37×21）", face: 22, depth: 21, handleFace: 37 },
-        { id: "P1",  label: "P1 經典櫥櫃框（23 × 43 mm）", face: 23, depth: 43, handleFace: 23 },
-        { id: "P11", label: "P11 鉸鍊框（23 × 53 mm）", face: 23, depth: 53, handleFace: 23 }
+        { id: "P15", label: "P15 細鋁框（22×21 / 把手邊37×21）", face: 22, depth: 21, handleFace: 37, infill: "5mm", feature: "極簡細鋁框（把手邊加寬至 37mm），須搭細鋁框專用緩衝鉸鍊。", url: "https://www.reepongalumi.com/" },
+        { id: "P1",  label: "P1 經典櫥櫃框（23 × 43 mm）", face: 23, depth: 43, handleFace: 23, infill: "5mm 玻 / 18mm 板", feature: "經典櫥櫃對開／內崁／外掛，可搭吋 15（35mm）鉸鍊與肚臍鎖。", url: "https://www.reepongalumi.com/" },
+        { id: "P11", label: "P11 鉸鍊框（23 × 53 mm）", face: 23, depth: 53, handleFace: 23, infill: "5~8mm", feature: "53mm 深鋁框，支援吋 15 鉸鍊、外掛、內崁與前掛式推拉。", url: "https://www.reepongalumi.com/" }
       ]
     };
 
@@ -887,6 +983,87 @@
       ].join("\n");
     }
 
+    function renderProfileSection(s) {
+      const f = s.frame;
+      const c = COLOR_MAP[s.frameColor];
+      const ms = getMatStyle(s.infillType);
+      document.getElementById("profTitle").textContent = `${f.id} 鋁擠型斷面剖面圖`;
+      document.getElementById("profDimTag").textContent = `${f.face} × ${f.depth} mm（適用 ${f.infill}）`;
+      document.getElementById("sampleColorTag").textContent = `${s.frameColor} ＋ ${s.infillType.split("（")[0]}`;
+      document.getElementById("profFeatureNote").textContent = f.feature;
+      document.getElementById("officialLink").href = f.url;
+
+      // Cross-section SVG (scaled cleanly to 280x190)
+      const scale = 2.4;
+      const bw = f.depth * scale;
+      const bh = f.face * scale;
+      const ox = (280 - bw) / 2;
+      const oy = (180 - bh) / 2 + 6;
+      const wall = 4.5;
+      const slotD = 18;
+      let pSvg = `<svg viewBox="0 0 280 190" style="max-height:185px;">`;
+      // Outer aluminum extrusion body
+      pSvg += `<rect x="${ox}" y="${oy}" width="${bw}" height="${bh}" fill="${c.fill}" stroke="#38bdf8" stroke-width="1.6"/>`;
+      // Hollow chambers
+      pSvg += `<rect x="${ox + wall}" y="${oy + wall}" width="${bw - wall * 2 - slotD}" height="${bh - wall * 2}" fill="#0b0e12" stroke="#64748b" stroke-width="1"/>`;
+      // Glass pocket + glass insert
+      const gThick = 10;
+      const gy = oy + (bh - gThick) / 2;
+      pSvg += `<rect x="${ox + bw - slotD}" y="${gy - 3}" width="${slotD + 2}" height="${gThick + 6}" fill="#0b0e12"/>`;
+      pSvg += `<rect x="${ox + bw - slotD + 3}" y="${gy}" width="${slotD + 26}" height="${gThick}" fill="${ms.fill}" stroke="#38bdf8" stroke-width="1.2"/>`;
+      // Feature detail: K1L hook / K1Y rabbet / P15 handle lip
+      if (f.id === "K1L") {
+        pSvg += `<path d="M ${ox} ${oy} h -12 v 10 h 6 v -4 h 6 Z" fill="${c.fill}" stroke="#f59e0b" stroke-width="1.2"/>`;
+        pSvg += `<text x="${ox - 16}" y="${oy - 6}" fill="#f59e0b" font-size="9" text-anchor="end">連動勾邊</text>`;
+      } else if (f.id === "K1Y") {
+        pSvg += `<rect x="${ox - 8}" y="${oy + bh * 0.25}" width="8" height="${bh * 0.5}" fill="${c.fill}" stroke="#f59e0b" stroke-width="1.2"/>`;
+        pSvg += `<text x="${ox - 12}" y="${oy + bh * 0.5}" fill="#f59e0b" font-size="9" text-anchor="end">母子企口</text>`;
+      } else if (f.id === "P15") {
+        pSvg += `<rect x="${ox}" y="${oy - 18}" width="${bw * 0.55}" height="18" fill="${c.fill}" stroke="#f59e0b" stroke-width="1.2"/>`;
+        pSvg += `<text x="${ox}" y="${oy - 22}" fill="#f59e0b" font-size="9">把手側延展至 37mm</text>`;
+      }
+      // Dimensions on cross-section
+      pSvg += `<line x1="${ox}" y1="${oy + bh + 16}" x2="${ox + bw}" y2="${oy + bh + 16}" stroke="#38bdf8" stroke-width="1.2"/>`;
+      pSvg += `<text x="${ox + bw / 2}" y="${oy + bh + 29}" fill="#38bdf8" font-size="11" text-anchor="middle" font-family="Consolas">框厚 ${f.depth}mm</text>`;
+      pSvg += `<line x1="${ox - 16}" y1="${oy}" x2="${ox - 16}" y2="${oy + bh}" stroke="#38bdf8" stroke-width="1.2"/>`;
+      pSvg += `<text x="${ox - 20}" y="${oy + bh / 2 + 4}" fill="#38bdf8" font-size="11" text-anchor="end" font-family="Consolas">見光 ${f.face}mm</text>`;
+      pSvg += `</svg>`;
+      document.getElementById("profSvgWrap").innerHTML = pSvg;
+
+      // 45-degree corner sample preview SVG
+      const fw = Math.min(48, Math.max(22, f.face * 0.95));
+      let sSvg = `<svg viewBox="0 0 240 145" style="max-height:145px;">`;
+      sSvg += `<defs><linearGradient id="aluGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c.stroke}"/><stop offset="50%" stop-color="${c.fill}"/><stop offset="100%" stop-color="#111827"/></linearGradient></defs>`;
+      // Glass corner
+      sSvg += `<rect x="${20 + fw}" y="${16 + fw}" width="180" height="105" fill="${ms.fill}" stroke="#94a3b8" stroke-width="1"/>`;
+      if (s.infillType.includes("直條紋")) {
+        for (let x = 28 + fw; x < 200; x += 10) sSvg += `<line x1="${x}" y1="${16 + fw}" x2="${x}" y2="121" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>`;
+      }
+      // Top & Left 45-deg mitered aluminum bars
+      sSvg += `<polygon points="20,16 210,16 210,${16 + fw} ${20 + fw},${16 + fw}" fill="url(#aluGrad)" stroke="${c.stroke}" stroke-width="1.5"/>`;
+      sSvg += `<polygon points="20,16 ${20 + fw},${16 + fw} ${20 + fw},128 20,128" fill="url(#aluGrad)" stroke="${c.stroke}" stroke-width="1.5"/>`;
+      sSvg += `<line x1="20" y1="16" x2="${20 + fw}" y2="${16 + fw}" stroke="#38bdf8" stroke-width="1.2"/>`;
+      sSvg += `<text x="125" y="138" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="Consolas">45° 切角樣品示意（${f.id} / ${s.frameColor}）</text>`;
+      sSvg += `</svg>`;
+      document.getElementById("sampleSvgWrap").innerHTML = sSvg;
+
+      // All frame quick-switch chips
+      const allFrames = [...FRAMES.sliding.map(x => ({ ...x, m: "sliding" })), ...FRAMES.cabinet.map(x => ({ ...x, m: "cabinet" }))];
+      document.getElementById("profileChips").innerHTML = allFrames.map(item => `
+        <button class="p-chip ${item.id === f.id ? "active" : ""}" onclick="selectFrameQuick('${item.m}','${item.id}')">
+          <div class="pc-id">${item.id}</div>
+          <div class="pc-dim">${item.face} × ${item.depth} mm</div>
+          <div class="pc-desc">${item.m === "sliding" ? "K框推拉" : "P框櫃門"}｜${item.infill}</div>
+        </button>
+      `).join("");
+    }
+
+    function selectFrameQuick(mode, id) {
+      if (currentMode !== mode) setMode(mode);
+      document.getElementById("frameModel").value = id;
+      update();
+    }
+
     function update(rebuild3D = true) {
       const s = getState();
       const g = computeGeometry(s);
@@ -894,6 +1071,7 @@
       renderElevationSVG(s, g);
       renderPlanSVG(s, g);
       renderSectionSVG(s, g);
+      renderProfileSection(s);
       document.getElementById("specSummary").textContent = buildSummaryText(s, g);
       if (window.syncThreeScene) window.syncThreeScene(s, g, rebuild3D);
     }
